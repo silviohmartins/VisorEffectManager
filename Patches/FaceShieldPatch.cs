@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using RenderStackStructure.ImageEffects.VisorEffectStructure;
 using SPTushonka.Reflection.Patching;
 using UnityEngine;
+using VisorEffectRS = RenderStackStructure.ImageEffects.VisorEffectStructure.VisorEffect;
 
 namespace VisorEffectManager.Patches
 {
@@ -14,11 +16,11 @@ namespace VisorEffectManager.Patches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return typeof(VisorEffect).GetMethod(nameof(VisorEffect.SetMask), BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly);
+            return typeof(VisorEffectRS).GetMethod(nameof(VisorEffectRS.SetMask), BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly);
         }
 
         [PatchPostfix]
-        private static void Postfix(VisorEffect __instance, VisorEffect.EMask mask)
+        private static void Postfix(VisorEffectRS __instance, EMask mask)
         {
             VisorTextures.SetMask(__instance, mask);
         }
@@ -32,11 +34,11 @@ namespace VisorEffectManager.Patches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return typeof(VisorEffect).GetMethod(nameof(VisorEffect.OnRenderImageImpl), BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly);
+            return typeof(VisorEffectRS).GetMethod(nameof(VisorEffectRS.Render), BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly);
         }
 
         [PatchPrefix]
-        private static void Prefix(VisorEffect __instance)
+        private static void Prefix(VisorEffectRS __instance)
         {
             // Same threshold the game uses to skip the effect entirely
             if (__instance.Intensity < 0.01f)
@@ -54,14 +56,14 @@ namespace VisorEffectManager.Patches
         private static readonly HashSet<IntPtr> NarrowMask = new HashSet<IntPtr>();
         private static bool _errorLogged;
 
-        internal static void SetMask(VisorEffect visor, VisorEffect.EMask mask)
+        internal static void SetMask(VisorEffectRS visor,  EMask mask)
         {
             if (visor == null)
             {
                 return;
             }
 
-            if (mask == VisorEffect.EMask.Narrow)
+            if (mask == EMask.Narrow)
             {
                 NarrowMask.Add(visor.Pointer);
             }
@@ -71,7 +73,7 @@ namespace VisorEffectManager.Patches
             }
         }
 
-        internal static void Apply(VisorEffect visor)
+        internal static void Apply(VisorEffectRS visor)
         {
             try
             {
@@ -83,8 +85,14 @@ namespace VisorEffectManager.Patches
                     return;
                 }
 
-                Material material = visor.GetMaterial();
+                Material material = visor._material;
                 if (material == null)
+                {
+                    return;
+                }
+
+                var profile = visor._profile;
+                if (profile == null)
                 {
                     return;
                 }
@@ -92,10 +100,10 @@ namespace VisorEffectManager.Patches
                 bool narrow = NarrowMask.Contains(visor.Pointer);
 
                 // Removed effects get null; otherwise restore the game's default texture (see VisorEffect.SetDefault)
-                material.SetTexture("_GlassDamageTex", VisorEffectManager.RemoveGlassDamage.Value || narrow ? null : visor.GetOrCreateGlassRenderTexture());
-                material.SetTexture("_ScratchesTex", VisorEffectManager.RemoveScratches.Value || narrow ? null : visor.Scratches);
-                material.SetTexture("_BlurMask", VisorEffectManager.RemoveBlur.Value || narrow ? null : visor.BlurMask);
-                material.SetTexture("_DistortMask", VisorEffectManager.RemoveDistortion.Value || narrow ? null : visor.DistortMask);
+                material.SetTexture("_GlassDamageTex", VisorEffectManager.RemoveGlassDamage.Value || narrow ? null : visor._glassDamageRenderTexture);
+                material.SetTexture("_ScratchesTex", VisorEffectManager.RemoveScratches.Value || narrow ? null : profile.Scratches);
+                material.SetTexture("_BlurMask", VisorEffectManager.RemoveBlur.Value || narrow ? null : profile.BlurMask);
+                material.SetTexture("_DistortMask", VisorEffectManager.RemoveDistortion.Value || narrow ? null : profile.DistortMask);
             }
             catch (Exception ex)
             {
