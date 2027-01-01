@@ -9,7 +9,7 @@ using VisorEffectManager.Patches;
 
 namespace VisorEffectManager
 {
-    [BepInPlugin("com.jero.visoreffectmanager", "VisorEffectManager", "2.0.0")]
+    [BepInPlugin("com.jero.visoreffectmanager", "VisorEffectManager", "2.0.1")]
     [BepInDependency("com.sptushonka.core")]
     public class VisorEffectManager : BasePlugin
     {

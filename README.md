@@ -13,7 +13,7 @@ This plugin lets you individually remove the visual effects of visors in Escape 
 
 ## Installation
 
-1. Build the project or download the latest release (`v2.0.0`)
+1. Build the project or download the latest release (`v2.0.1`)
 2. Copy `VisorEffectManager.dll` to `BepInEx/plugins/VisorEffectManager/` in your SPT folder
 3. Start SPT
 
